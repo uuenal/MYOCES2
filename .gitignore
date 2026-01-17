@@ -1,0 +1,12 @@
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments (falls vorhanden)
+.venv/
+venv/
+
+# macOS system files
+.DS_Store
