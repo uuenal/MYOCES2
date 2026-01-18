@@ -1,21 +1,13 @@
 """
-Module: notification.py
+Modul: notification.py
 
-Responsibility:
-Represents a course-related notification within the OCES domain.
+Aufgabe:
+Stellt eine kursbezogene Benachrichtigung innerhalb der Domain von OCES dar.
 
-A Notification is a domain object that describes:
-- what happened (message)
-- who should be informed (recipient student IDs)
-- optional context (e.g., related course_id)
-
-Important:
-This module is part of the Domain Layer:
-- No I/O (no print, no email sending)
-- No persistence (no database/files)
-- No logging configuration
-
-Delivery of notifications is handled by Infrastructure via a NotificationDispatcher.
+Eine Notification beschreibt:
+- was passiert ist (message)
+- wer informiert werden soll (recipient_student_ids)
+- optional den Bezug zum Kurs (course_id)
 """
 
 from __future__ import annotations
@@ -28,21 +20,21 @@ from typing import FrozenSet, Iterable, Optional
 @dataclass(frozen=True, slots=True)
 class Notification:
     """
-    Domain Object: Notification
+    Domain-Objekt: Notification
 
-    A notification is immutable once created to avoid accidental changes after it
-    was dispatched or stored.
+    Eine Notification ist nach der Erstellung unveränderlich. So vermeiden wir,
+    dass sich Inhalte nach dem Versenden oder Speichern noch unbemerkt ändern.
 
-    Attributes
-    ----------
+    Attribute
+    ---------
     message:
-        Human-readable message describing the update.
+        Text der Benachrichtigung.
     recipient_student_ids:
-        The set of student IDs that should receive this notification.
+        Menge der Student-IDs, die die Nachricht erhalten sollen.
     created_at_utc:
-        Creation timestamp in UTC for traceability.
+        Erstellungszeitpunkt in UTC (für Nachvollziehbarkeit).
     course_id:
-        Optional reference to the related course.
+        Optionaler Verweis auf den betroffenen Kurs.
     """
 
     message: str
@@ -57,21 +49,21 @@ class Notification:
         course_id: Optional[str] = None,
     ) -> "Notification":
         """
-        Factory method to create a Notification with a current UTC timestamp.
+        Factory-Methode: erzeugt eine Notification mit aktuellem UTC-Zeitstempel.
 
-        Parameters
-        ----------
+        Parameter
+        ---------
         message:
-            The content of the notification.
+            Inhalt der Benachrichtigung.
         recipient_student_ids:
-            Iterable of student IDs that should be notified.
+            Iterable von Student-IDs, die informiert werden sollen.
         course_id:
-            Optional ID of the course this notification relates to.
+            Optional: Kurs-ID, auf die sich die Nachricht bezieht.
 
-        Returns
-        -------
+        Rückgabewert
+        ------------
         Notification
-            An immutable Notification instance.
+            Unveränderliche Notification-Instanz.
         """
         recipients = frozenset(recipient_student_ids)
 
@@ -83,7 +75,5 @@ class Notification:
         )
 
     def has_recipients(self) -> bool:
-        """
-        Returns True if this notification has at least one recipient.
-        """
+        """True, wenn mindestens ein Empfänger vorhanden ist."""
         return len(self.recipient_student_ids) > 0

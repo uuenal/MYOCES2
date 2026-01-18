@@ -1,17 +1,15 @@
 """
-Module: console_notification_dispatcher.py
+Modul: console_notification_dispatcher.py
 
-Responsibility:
-Console-based implementation of NotificationDispatcher.
+Aufgabe:
+Konsolen-Implementierung des NotificationDispatcher.
 
-Important design note:
-- The Domain Layer only models Notification as data.
-- This dispatcher is an Infrastructure detail that delivers a Notification by printing it.
-- This is acceptable because:
-  - Notifications are required as a mechanism,
-  - but no real email/push channel is required in the Must-Have scope.
+Wichtiger Hinweis zum Design:
+- Die Domain-Schicht modelliert Notifications nur als Datenobjekt.
+- Das "Verschicken" der Nachricht ist ein technisches Detail und liegt deshalb in der Infrastructure.
+- Fuer die Muss-Funktionen reicht es aus, die Nachricht in der Konsole auszugeben.
 
-Later, we can replace this dispatcher with EmailNotificationDispatcher, etc.
+Spaeter koennte man diesen Dispatcher ersetzen (z. B. durch E-Mail), ohne den Service-Code anzufassen.
 """
 
 from __future__ import annotations
@@ -24,10 +22,11 @@ from MYOCES.ports.notification_dispatcher import NotificationDispatcher
 
 class ConsoleNotificationDispatcher(NotificationDispatcher):
     """
-    Dispatches notifications by writing them to the console (stdout).
+    Gibt Notifications in der Konsole aus (stdout).
 
     Logging:
-    - We also log at INFO level so it appears in logs even if stdout is not captured.
+    - Zusaetzlich wird auf INFO geloggt, damit man es auch in Log-Dateien sehen kann,
+      falls die Konsole nicht mitgeschnitten wird.
     """
 
     def __init__(self) -> None:
@@ -35,16 +34,13 @@ class ConsoleNotificationDispatcher(NotificationDispatcher):
 
     def dispatch(self, notification: Notification) -> None:
         """
-        Print a notification to the console.
-
-        Note:
-        - We keep formatting simple and readable for a CLI context.
+        Gibt eine Notification aus.
         """
         if not notification.has_recipients():
             self._logger.info("Notification ignored because it has no recipients.")
             return
 
-        # Console output (allowed here because this is Infrastructure).
+        # Konsolen-Ausgabe ist hier erlaubt, weil es Infrastructure ist.
         print("=== NOTIFICATION ===")
         if notification.course_id is not None:
             print(f"Course: {notification.course_id}")

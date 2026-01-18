@@ -1,52 +1,40 @@
 """
-Module: errors.py
+Modul: errors.py
 
-Responsibility:
-Defines domain-specific exceptions for the OCES Domain Layer.
+Aufgabe:
+Definiert fachliche Exceptions (Fehlerklassen) für die Domain-Schicht von OCES.
 
-Why domain-specific exceptions?
-- They make error cases explicit and readable.
-- They support "fail fast" behavior with clear intent.
-- They avoid vague exceptions like ValueError sprinkled across the codebase.
-
-Important:
-This module must not contain any I/O logic.
+Warum eigene Exceptions?
+- Fehlerfälle sind eindeutig benannt und dadurch leichter zu lesen.
+- Höhere Schichten (Service/CLI) können gezielt darauf reagieren.
+- Wir vermeiden unspezifische Standardfehler wie ValueError an vielen Stellen.
 """
 
 
 class OCESError(Exception):
     """
-    Base class for all domain-specific exceptions in OCES.
+    Basisklasse für alle fachlichen Exceptions in OCES.
 
-    Having a common base exception makes it easier to catch
-    "any OCES domain error" in higher layers (Service/UI),
-    while still allowing precise handling of specific cases.
+    Vorteil einer gemeinsamen Basisklasse:
+    - In höheren Schichten kann man bei Bedarf „alle OCES-Domain-Fehler“ abfangen.
+    - Trotzdem bleiben spezifische Fehler (z. B. CourseFullError) separat behandelbar.
     """
 
 
 class CourseFullError(OCESError):
-    """
-    Raised when trying to enroll a student into a course that has no free seats.
-    """
+    """Wird ausgelöst, wenn ein Kurs keine freien Plätze mehr hat."""
 
 
 class AlreadyEnrolledError(OCESError):
-    """
-    Raised when trying to enroll a student who is already enrolled in the course.
-    """
+    """Wird ausgelöst, wenn ein Student doppelt in denselben Kurs eingeschrieben werden soll."""
 
 
 class NotEnrolledError(OCESError):
-    """
-    Raised when trying to withdraw a student who is not enrolled in the course.
-    """
+    """Wird ausgelöst, wenn ein Student aus einem Kurs entfernt werden soll, in dem er nicht eingeschrieben ist."""
 
 
 class InvalidCapacityError(OCESError):
-    """
-    Raised when a course is created with an invalid capacity (e.g., <= 0).
-    """
-
+    """Wird ausgelöst, wenn ein Kurs mit einer ungültigen Kapazität erstellt wird (z. B. <= 0)."""
 
 class InvalidCourseDataError(OCESError):
     """Raised when a course field other than capacity is invalid.

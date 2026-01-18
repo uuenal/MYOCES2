@@ -1,150 +1,98 @@
 # Online Course Enrollment System (OCES)
 
-## Overview
+## 1. Überblick
+Das Online Course Enrollment System (OCES) ist ein konsolenbasiertes Python-Programm zur Verwaltung von Kursen und Einschreibungen.
+Studierende können verfügbare Kurse einsehen, sich selbst einschreiben und sich wieder austragen.
+Lehrende (Admin) können Kurse anlegen, bearbeiten und löschen sowie eingeschriebene Studierende über Änderungen informieren.
+Der Fokus des Projekts liegt auf:
+korrekter fachlicher Logik (z. B. Kapazitätsgrenzen),
+sauberer Softwarearchitektur,
+nachvollziehbarem und wartbarem Code.
 
-The Online Course Enrollment System (OCES) is a Python-based application that allows students to:
-    - browse available courses,
-    - enroll in courses with limited capacity,
-    - withdraw from enrolled courses,
-    - receive notifications about course-related updates.
-The system focuses on robust core functionality and clean software architecture, rather than graphical user interfaces.
+## 2. Zielsetzung und Umfang
+Ziel des Projekts ist es, ein funktionsfähiges und gut strukturiertes Programm zu entwickeln, das zentrale Anforderungen eines Einschreibungssystems abdeckt.
 
-## Motivation & Scope
-Educational institutions require reliable systems to manage course enrollments efficiently.
-OCES provides a minimal but solid prototype that demonstrates:
-    - correct handling of enrollment limits,
-    - consistent state updates when enrolling or withdrawing,
-    - clear separation of responsibilities following software engineering best practices.
-Out of scope (by design):
-    - graphical UI,
-    - persistent database,
-    - authentication,
-    - waitlists or advanced role management.
-These decisions are conscious trade-offs to keep the focus on core requirements.
+Umfang (bewusst begrenzt):
+- Verwaltung von Kursen mit begrenzter Teilnehmerzahl
+- Ein- und Ausschreiben von Studierenden
+- Rollenunterscheidung zwischen Student und Lehrendem (Admin)
+- Benachrichtigungen bei Kursänderungen
 
-## Architecture
+Nicht Teil des Projekts sind:
+- grafische Benutzeroberflächen
+- persistente Datenbanken
+- Benutzer-Authentifizierung
+- komplexe Rollen- oder Rechtesysteme
+Diese Einschränkungen sind bewusst gewählt, um den Fokus auf Kernlogik und Architektur zu legen.
 
-OCES follows a layered architecture:
-Domain Layer
-- Core business logic and rules (Course, Student, Enrollment, Notification)
+## 3. Rollen und Funktionen
+### 3.1 Student
+Ein Student arbeitet immer nur für sich selbst.
+Ein Student kann:
+- verfügbare Kurse anzeigen
+- sich selbst in einen Kurs einschreiben
+- sich selbst aus einem Kurs wieder austragen
+- seine eigenen Einschreibungen anzeigen
 
-Application Layer
-- Use-case orchestration via EnrollmentService
+Ein Student kann nicht:
+- andere Studierende verwalten
+- Kurse anlegen, bearbeiten oder löschen
 
-Infrastructure Layer
-- In-memory repositories, console-based notification dispatcher, logging configuration
+### 3.2 Lehrender (Admin)
+Ein Lehrender verwaltet Kurse.
+Ein Admin kann:
+- Kurse anlegen (inklusive Kursname, Startdatum und Kapazität)
+- Kurse bearbeiten (z. B. Name oder Startdatum ändern)
+- Kurse löschen
 
-UI Layer (CLI)
-- Simple command-line interface for interaction
+## 4. Architekturübersicht
+Das Projekt ist in mehrere Schichten unterteilt:
+- Domain Layer
+    Enthält die fachliche Logik (z. B. Course, Student, Enrollment) und prüft Regeln wie Kapazitätsgrenzen.
+- Application Layer
+    Enthält den zentralen Service (EnrollmentService), der die Anwendungsfälle steuert und Domain-Objekte verwendet.
+- Ports
+    Definieren Schnittstellen für Repositories und Benachrichtigungen, um Abhängigkeiten zu reduzieren.
+- Infrastructure Layer
+    Enthält konkrete Implementierungen, z. B. In-Memory-Speicherung und Konsolen-Benachrichtigungen.
+- UI Layer (CLI)
+    Verantwortlich für Benutzereingaben, Menüs und Ausgaben in der Konsole.
+Diese Struktur erleichtert das Verständnis, die Erweiterbarkeit und die Testbarkeit des Codes.
 
-This structure ensures:
-- high cohesion,
-- low coupling,
-- easy testability and extensibility.
-
-## Software Engineering Principles
-The project explicitly applies concepts covered in the lecture:
-
-Object-Oriented Programming (OOP)
-- Clear modeling of domain concepts as classes with well-defined responsibilities.
-
-SOLID Principles
-- SRP: Each class has one clear responsibility.
-- DIP: Application logic depends on interfaces (ports), not concrete implementations.
-- OCP: The system can be extended (e.g., persistence, notification channels) without modifying   existing core logic.
-
-Exception Handling
-- Domain-specific exceptions
-- “Fail fast” behavior with clear error semantics
-
+## 5. Software-Engineering-Prinzipien
+Im Projekt werden zentrale Konzepte aus der Vorlesung angewendet:
+Objektorientierte Programmierung (OOP)
+Fachliche Konzepte werden als Klassen modelliert.
+SOLID-Prinzipien (ausgewählt)
+klare Verantwortlichkeiten der Klassen
+Trennung von Fachlogik und Benutzerschnittstelle
+Nutzung von Schnittstellen (Ports) zur Entkopplung
+Fehlerbehandlung
+Fachliche Fehler (z. B. Kurs voll, Student nicht eingeschrieben) werden über eigene Exceptions behandelt.
 Logging
-- Centralized logging configuration
-- Meaningful log levels (INFO, WARNING, ERROR, DEBUG)
+Zur besseren Nachvollziehbarkeit von Programmabläufen.
 
-## How to Run
+## 6. Tests
+Es existiert ein gezielter Unit-Test für die fachlich kritischste Klasse (Course).
+Getestet wird unter anderem:
+- Einhaltung der maximalen Kurskapazität
+- korrektes Freigeben von Plätzen beim Ausschreiben
+- Der Test nutzt das unittest-Framework und folgt dem Arrange-Act-Assert-Prinzip.
 
-Requirements
-- Python 3.10+
-- No external libraries required
+## 7. Ausführen des Programms
+Voraussetzungen
+- Python 3.10 oder neuer
+- keine externen Bibliotheken notwendig
 
-Steps
-1. Clone or download the project
-2. Navigate to the project root directory
-3. Run the CLI:
-    - python3 -m MYOCES.ui.cli
+### Start des Programms
+Im Projekt-Root-Verzeichnis:
 
-Using the CLI
-- Select option 5 to add demo data (courses and students)
-- Use options:
-    1 to list courses
-    2 to enroll a student
-    3 to withdraw a student
-    4 to publish a course update (notification)
-- Exit with 0
+- python3 -m MYOCES.ui.cli
 
-## Testing
+Nutzung
+Beim Start wird die Rolle ausgewählt (Student oder Admin)
+Über Menüs können die jeweiligen Funktionen ausgeführt werden
+Optional können Demo-Daten geladen werden, um das System schnell zu testen
 
-The project includes one focused unit test, as required:
-- Tested class: Course
-- Reason:
-    The course entity contains the most critical business rule:
-    a course must never be overbooked, and withdrawing must free seats correctly.
-
-The test uses:
-- Python unittest
-- AAA pattern (Arrange – Act – Assert)
-This ensures confidence in the system’s core behavior.
-
-## Project Structure
-
+## 8. Projektstruktur
 ![alt text](image.png)
-
-ocess/
-├─ domain/          # Core business logic
-├─ application/     # Use-case orchestration
-├─ ports/           # Interfaces (DIP)
-├─ infrastructure/  # In-memory implementations, logging
-├─ ui/              # Command Line Interface
-├─ tests/           # Unit tests
-└─ README.md
-
-## Notes
-
-# 1. Schritt: konkrete Projektgerüst aufbauen
-
-# 2. Schritt: Course implementieren
-
-    - errors.py
-    - course.py
-
-# 3. Schritt: Student implementieren
-
-    - student.py
-
-# Schritt 4: Enrollment implementieren
-
-    - enrollment.py
-
-# Schritt 5: Notification implementieren
-
-    - notification.py
-
-# Schritt 6: Ports definieren
-
-    - alle ports Dateien
-
-# Schritt 7: Infrastructure implementieren
-
-    - alle infrastructure Dateien
-
-# Schritt 8: EnrollmentService implementieren
-
-    - enrollment_service.py
-
-# Schritt 9: Unit Test (Course) implementieren
-
-    - test_cource.py
-
-# Schritt 10: CLI implementieren
-
-    - cli.py

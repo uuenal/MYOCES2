@@ -1,16 +1,13 @@
 """
-Module: enrollment.py
+Modul: enrollment.py
 
-Responsibility:
-Represents the enrollment relationship between a Student and a Course.
+Aufgabe:
+Stellt die Einschreibung (Enrollment) als Beziehung zwischen Student und Kurs dar.
 
-Why do we model Enrollment explicitly?
-- It makes the domain concept "Student is enrolled in Course" a first-class object.
-- It keeps Student and Course lean (SRP) and supports later extensions (OCP),
-  e.g., waitlists, timestamps, enrollment statuses, priorities.
-
-This module is part of the Domain Layer:
-- No I/O, no persistence, no service orchestration.
+Warum modellieren wir Enrollment als eigenes Objekt?
+- Das Domain-Konzept „Student ist in Kurs eingeschrieben“ wird dadurch eindeutig.
+- Student und Course bleiben schlank (SRP) und können später einfacher erweitert werden
+  (OCP), z. B. um Wartelisten, Zeitstempel, Status oder Prioritäten.
 """
 
 from __future__ import annotations
@@ -22,17 +19,11 @@ from datetime import datetime, timezone
 @dataclass(frozen=True, slots=True)
 class Enrollment:
     """
-    Domain Entity/Relation: Enrollment
+    Domain-Objekt/Beziehung: Enrollment
 
-    An Enrollment connects:
-    - one student_id
-    - one course_id
-
-    Design choices:
-    - frozen=True: Enrollment objects are immutable once created.
-      This makes them safe to use as keys in sets/dicts and simplifies reasoning.
-    - created_at_utc: stored for traceability (useful for debugging and later features),
-      but not required for the must-have functionality.
+    Ein Enrollment verbindet:
+    - eine student_id
+    - eine course_id
     """
 
     student_id: str
@@ -42,24 +33,24 @@ class Enrollment:
     @staticmethod
     def create(student_id: str, course_id: str) -> "Enrollment":
         """
-        Factory method to create a new Enrollment with a current UTC timestamp.
+        Factory-Methode: erstellt ein neues Enrollment mit aktuellem UTC-Zeitstempel.
 
-        Why a factory method?
-        - Keeps creation logic in one place.
-        - Avoids duplicating datetime.now(...) in multiple layers.
-        - Makes it easy to later change how timestamps are generated.
+        Warum eine Factory-Methode?
+        - Erzeugungslogik liegt an einer Stelle.
+        - Wir vermeiden mehrfaches `datetime.now(...)` an verschiedenen Stellen.
+        - Wenn sich später etwas an der Zeitstempel-Logik ändert, ist das zentral.
 
-        Parameters
-        ----------
+        Parameter
+        ---------
         student_id:
-            The student's unique identifier.
+            Eindeutige Kennung des Studierenden.
         course_id:
-            The course's unique identifier.
+            Eindeutige Kennung des Kurses.
 
-        Returns
-        -------
+        Rückgabe
+        --------
         Enrollment
-            An immutable Enrollment instance with a UTC creation timestamp.
+            Unveränderliches Enrollment-Objekt mit UTC-Zeitstempel.
         """
         return Enrollment(
             student_id=student_id,
@@ -69,9 +60,10 @@ class Enrollment:
 
     def key(self) -> tuple[str, str]:
         """
-        Returns the logical identity key of an enrollment.
+        Gibt den logischen Schlüssel eines Enrollments zurück.
 
-        This is helpful if repositories want to store enrollments by a compound key:
+        Das ist hilfreich, wenn ein Repository Enrollments über einen zusammengesetzten
+        Schlüssel speichern möchte:
             (student_id, course_id)
         """
         return (self.student_id, self.course_id)

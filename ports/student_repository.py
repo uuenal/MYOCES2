@@ -1,11 +1,14 @@
-"""
-Module: student_repository.py
+"""ports/student_repository.py
 
-Responsibility:
-Defines the abstract interface (port) for accessing and storing Student entities.
+Aufgabe dieser Datei
+-------------------
+Diese Datei definiert die abstrakte Schnittstelle (Port) für das Lesen und Speichern
+von Student-Objekten.
 
-This port supports Dependency Inversion:
-The Application/Service Layer depends on this abstraction rather than concrete storage.
+Warum ein Port?
+---------------
+Der Service hängt nur von dieser Schnittstelle ab (DIP) und nicht von einer konkreten
+Speicherart (In-Memory, Datei, Datenbank, ...).
 """
 
 from __future__ import annotations
@@ -18,34 +21,35 @@ from MYOCES.domain.student import Student
 
 class StudentRepository(ABC):
     """
-    Port (Interface): StudentRepository
+    Port (Schnittstelle): StudentRepository
     """
 
     @abstractmethod
     def get_by_id(self, student_id: str) -> Optional[Student]:
         """
-        Retrieve a student by its ID.
+        Einen Student über seine ID laden.
 
         Returns
         -------
         Student | None
-            The Student if found, otherwise None.
+            Student-Objekt, falls vorhanden, sonst None.
         """
         raise NotImplementedError
 
     @abstractmethod
     def list_all(self) -> Iterable[Student]:
         """
-        Return all students currently known by the system.
+        Alle aktuell bekannten Studierenden zurückgeben.
         """
         raise NotImplementedError
 
     @abstractmethod
     def save(self, student: Student) -> None:
         """
-        Persist a student entity.
+        Einen Student speichern.
 
-        Contract:
-        - Update if exists, insert if not.
+        Vertrag:
+        - Wenn der Student existiert, wird er überschrieben/aktualisiert.
+        - Wenn er noch nicht existiert, wird er neu angelegt.
         """
         raise NotImplementedError

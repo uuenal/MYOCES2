@@ -1,21 +1,25 @@
-"""
-Module: enrollment_service.py
+"""application/enrollment_service.py
 
-Responsibility:
-Implements the core use-cases (UC-01..UC-04) of the OCES system.
+Aufgabe dieser Datei
+-------------------
+Diese Datei enthält den zentralen Service der Anwendungsschicht.
+Der Service setzt die wichtigsten Anwendungsfälle um (UC-01..UC-04).
 
-This module belongs to the Application/Service Layer:
-- It orchestrates domain objects (Course, Student, Notification).
-- It performs existence checks (course/student found?).
-- It coordinates updates to repositories.
-- It triggers notification dispatching.
+Was hier passiert
+----------------
+- Der Service ruft Domain-Objekte auf (Course, Student, Notification).
+- Er prüft, ob Kurs/Student existiert.
+- Er speichert Änderungen über Repositories (Ports).
+- Er stößt Benachrichtigungen an.
 
-Important boundaries:
-- No CLI input()/print() here (UI layer responsibility).
-- No concrete storage details here (Infrastructure responsibility).
-- The service depends only on PORTS (interfaces) -> DIP.
+Wichtige Grenzen
+---------------
+- Hier gibt es kein input()/print() (das gehört zur CLI).
+- Hier gibt es keine konkreten Speicher-Details (das gehört zur Infrastructure).
+- Der Service hängt nur von Schnittstellen (Ports) ab -> DIP.
 
-Traceability:
+Zuordnung zu den Use-Cases
+--------------------------
 - UC-01: list_courses()
 - UC-02: enroll(student_id, course_id)
 - UC-03: withdraw(student_id, course_id)
@@ -58,6 +62,10 @@ class CourseAlreadyExistsError(Exception):
     """Raised when trying to create a course with an ID that already exists."""
 
 
+class StudentAlreadyExistsError(Exception):
+    """Raised when trying to register a student with an ID that already exists."""
+
+
 # -----------------------------
 # DTOs (simple read models)
 # -----------------------------
@@ -65,12 +73,12 @@ class CourseAlreadyExistsError(Exception):
 @dataclass(frozen=True, slots=True)
 class CourseSummary:
     """
-    Read-only Data Transfer Object (DTO) for course listing.
+    Read-only DTO (Datenobjekt) für die Kursliste.
 
-    Why a DTO?
-    - The UI should not need direct access to the full domain object.
-    - We can control exactly what is presented (UX).
-    - Keeps the UI simple and avoids accidental domain mutations.
+    Warum ein DTO?
+    - Die UI soll nicht direkt mit dem kompletten Domain-Objekt arbeiten müssen.
+    - Wir legen fest, welche Infos für die Anzeige relevant sind.
+    - Die UI bleibt einfacher und verändert keine Domain-Objekte aus Versehen.
     """
     course_id: str
     title: str
@@ -88,14 +96,14 @@ class EnrollmentService:
     """
     Application Service: EnrollmentService
 
-    This is the "use-case orchestrator".
-    It coordinates:
-    - repositories (CourseRepository, StudentRepository)
-    - domain entities (Course, Student)
-    - notification dispatching (NotificationDispatcher)
+    Der Service steuert die Abläufe der Use-Cases.
+    Er koordiniert dabei:
+    - Repositories (CourseRepository, StudentRepository)
+    - Domain-Objekte (Course, Student)
+    - das Versenden von Benachrichtigungen (NotificationDispatcher)
 
-    The service is designed for Dependency Injection:
-    - We pass the dependencies in the constructor.
+    Dependency Injection:
+    - Die Abhängigkeiten werden beim Erzeugen des Services übergeben.
     """
 
     def __init__(
@@ -116,18 +124,18 @@ class EnrollmentService:
 
     def list_courses(self) -> List[CourseSummary]:
         """
-        UC-01: Browse Courses
+        UC-01: Kurse anzeigen
 
-        Returns a list of CourseSummary DTOs for all available courses.
+        Gibt eine Liste von CourseSummary-Datenobjekten für alle bekannten Kurse zurück.
 
-        Behavior:
-        - If no courses exist, returns an empty list (no exception).
-        - Logs an INFO message if the catalog is empty.
+        Verhalten:
+        - Wenn es keine Kurse gibt, wird eine leere Liste zurückgegeben.
+        - Zusätzlich wird eine INFO-Meldung geloggt.
 
         Returns
         -------
         List[CourseSummary]
-            A list of read-only course summaries.
+            Eine Liste von read-only Kurs-Zusammenfassungen.
         """
         courses = list(self._course_repo.list_all())
 
@@ -157,36 +165,36 @@ class EnrollmentService:
 
     def enroll(self, student_id: str, course_id: str) -> Enrollment:
         """
-        UC-02: Enroll in Course
+        UC-02: In Kurs einschreiben
 
-        Orchestrates:
-        - load Student + Course
-        - enforce domain rules (capacity, already enrolled, ...)
-        - update both sides (Course + Student)
-        - persist via repositories
-        - log outcome
+        Ablauf:
+        - Student und Kurs laden
+        - Domain-Regeln prüfen (Kapazität, bereits eingeschrieben, ...)
+        - beide Seiten aktualisieren (Course + Student)
+        - über Repositories speichern
+        - Ergebnis loggen
 
         Parameters
         ----------
         student_id:
-            ID of the student enrolling.
+            ID des Students, der sich einschreiben möchte.
         course_id:
-            ID of the target course.
+            ID des Kurses, in den eingeschrieben werden soll.
 
         Returns
         -------
         Enrollment
-            A newly created Enrollment relation object (immutable).
-            (We do not persist Enrollment separately in Must-Have scope.)
+            Neues Enrollment-Objekt (unveränderlich).
+            (Wir speichern Enrollment nicht separat, sondern nur Student/Course.)
 
         Raises
         ------
         StudentNotFoundError:
-            If the student does not exist.
+            Wenn der Student nicht existiert.
         CourseNotFoundError:
-            If the course does not exist.
-        Domain exceptions:
-            Propagated from Course/Student methods, e.g. CourseFullError, AlreadyEnrolledError.
+            Wenn der Kurs nicht existiert.
+        Domain-Exceptions:
+            Werden aus Course/Student weitergegeben (z. B. CourseFullError, AlreadyEnrolledError).
         """
         student = self._require_student(student_id)
         course = self._require_course(course_id)
@@ -212,23 +220,23 @@ class EnrollmentService:
 
     def withdraw(self, student_id: str, course_id: str) -> None:
         """
-        UC-03: Withdraw / Cancel Enrollment
+        UC-03: Ausschreiben / Einschreibung stornieren
 
-        Orchestrates:
-        - load Student + Course
-        - enforce domain rules (must be enrolled)
-        - update both sides (Course + Student)
-        - persist via repositories
-        - log outcome
+        Ablauf:
+        - Student und Kurs laden
+        - Domain-Regeln prüfen (Student muss eingeschrieben sein)
+        - beide Seiten aktualisieren (Course + Student)
+        - über Repositories speichern
+        - Ergebnis loggen
 
         Raises
         ------
         StudentNotFoundError:
-            If the student does not exist.
+            Wenn der Student nicht existiert.
         CourseNotFoundError:
-            If the course does not exist.
-        Domain exceptions:
-            Propagated from Course/Student methods, e.g. NotEnrolledError.
+            Wenn der Kurs nicht existiert.
+        Domain-Exceptions:
+            Werden aus Course/Student weitergegeben (z. B. NotEnrolledError).
         """
         student = self._require_student(student_id)
         course = self._require_course(course_id)
@@ -249,18 +257,18 @@ class EnrollmentService:
 
     def publish_course_update(self, course_id: str, message: str) -> None:
         """
-        UC-04: Notify Students about Course Updates
+        UC-04: Studierende über Kurs-Änderungen informieren
 
-        Behavior:
-        - Loads the course
-        - Collects all enrolled students as recipients
-        - Creates a Notification data object
-        - Dispatches via NotificationDispatcher (infrastructure detail)
+        Verhalten:
+        - Kurs laden
+        - alle eingeschriebenen Studierenden als Empfänger sammeln
+        - Notification-Datenobjekt erstellen
+        - über NotificationDispatcher ausgeben (konkreter Kanal ist Infrastructure)
 
         Raises
         ------
         CourseNotFoundError:
-            If the course does not exist.
+            Wenn der Kurs nicht existiert.
         """
         course = self._require_course(course_id)
         recipients = course.enrolled_student_ids()
@@ -285,6 +293,51 @@ class EnrollmentService:
             course_id,
             len(recipients),
         )
+
+    # -----------------------------
+    # Student use-cases: lookup / register
+    # -----------------------------
+
+    def get_student(self, student_id: str) -> Student:
+        """Retrieve an existing student.
+
+        This is a small, explicit use-case that supports the CLI login flow.
+        We keep it here (Application Layer) so the UI does not access the
+        repository directly.
+
+        Raises
+        ------
+        StudentNotFoundError
+            If the student does not exist.
+        """
+        return self._require_student(student_id)
+
+    def register_student(self, student_id: str, name: str) -> Student:
+        """Register a new student.
+
+        Why is this an application-layer use-case?
+        - The UI should not persist domain entities directly.
+        - Student registration is a system action (not a domain invariant).
+
+        Parameters
+        ----------
+        student_id:
+            Unique identifier of the student.
+        name:
+            Human-readable name.
+
+        Raises
+        ------
+        StudentAlreadyExistsError
+            If a student with this ID already exists.
+        """
+        if self._student_repo.get_by_id(student_id) is not None:
+            raise StudentAlreadyExistsError(f"Student '{student_id}' already exists.")
+
+        student = Student(student_id=student_id, name=name)
+        self._student_repo.save(student)
+        self._logger.info("Registered new student: %s", student_id)
+        return student
 
     # -----------------------------
     # Student convenience read model

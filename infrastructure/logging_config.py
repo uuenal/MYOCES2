@@ -1,16 +1,16 @@
 """
-Module: logging_config.py
+Modul: logging_config.py
 
-Responsibility:
-Central logging configuration for the OCES application.
+Aufgabe:
+Zentrale Konfiguration fuer das Logging der OCES-Anwendung.
 
-Why central configuration?
-- Consistent log format across the whole program.
-- Easy to switch log level (DEBUG vs INFO) for development vs demo/pitch.
-- Avoids scattered logging.basicConfig(...) calls.
+Warum zentral?
+- Einheitliches Log-Format im ganzen Programm.
+- Log-Level (DEBUG/INFO) kann an einer Stelle umgestellt werden.
+- Vermeidet, dass logging.basicConfig(...) an mehreren Stellen aufgerufen wird.
 
-Important:
-- This module should be called once at application startup (CLI entrypoint).
+Wichtig:
+- Diese Funktion soll am Programmstart genau einmal aufgerufen werden (z. B. im CLI-Entrypoint).
 """
 
 from __future__ import annotations
@@ -21,19 +21,19 @@ from typing import Optional
 
 def configure_logging(level: int = logging.INFO, log_file: Optional[str] = None) -> None:
     """
-    Configure Python's logging.
+    Konfiguriert das Logging.
 
-    Parameters
-    ----------
+    Parameter
+    ---------
     level:
-        Logging level, e.g. logging.INFO or logging.DEBUG.
+        Log-Level, z. B. logging.INFO oder logging.DEBUG.
     log_file:
-        Optional filepath. If provided, logs are also written to this file.
+        Optionaler Dateipfad. Wenn gesetzt, werden Logs zusaetzlich in diese Datei geschrieben.
 
-    Notes
-    -----
-    - If `log_file` is None, we log only to the console via StreamHandler.
-    - The chosen format is readable and contains time, level, logger name, and message.
+    Hinweis
+    -------
+    - Wenn `log_file` None ist, wird nur auf die Konsole geloggt (StreamHandler).
+    - Das Format enthaelt Zeit, Level, Logger-Name und Nachricht.
     """
     handlers = [logging.StreamHandler()]
 

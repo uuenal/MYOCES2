@@ -1,16 +1,17 @@
 """
-Module: in_memory_course_repository.py
+Modul: in_memory_course_repository.py
 
-Responsibility:
-In-memory implementation of the CourseRepository port.
+Aufgabe:
+In-Memory-Implementierung des Ports CourseRepository.
 
-Why in-memory?
-- The requirements do not demand a database.
-- It keeps the system simple and focused on core functionality (Must-Have).
-- It is easy to test and easy to replace later (Trade-off).
+Warum In-Memory?
+- In der Aufgabenstellung ist keine Datenbank gefordert.
+- Das System bleibt dadurch bewusst einfach und fokussiert auf die Muss-Funktionen.
+- Es ist leicht zu testen und kann spaeter durch eine andere Speicherung ersetzt werden.
 
-This is Infrastructure:
-- It contains storage details (a dict).
+Hinweis:
+Diese Datei gehoert zur Infrastructure-Schicht.
+Hier sind technische Details erlaubt (z. B. ein Dictionary als Speicher).
 """
 
 from __future__ import annotations
@@ -23,10 +24,14 @@ from MYOCES.ports.course_repository import CourseRepository
 
 class InMemoryCourseRepository(CourseRepository):
     """
-    Stores Course objects in memory.
+    Speichert Course-Objekte nur im Arbeitsspeicher.
 
-    Implementation detail:
-    - Courses are stored by their course_id in a dictionary.
+    Technisches Detail:
+    - Kurse werden ueber ihre course_id in einem Dictionary abgelegt.
+
+    Wichtig:
+    - Nach Programmende sind die Daten weg (keine Persistenz).
+      Das ist hier ein bewusster Kompromiss fuer ein kleines Studienprojekt.
     """
 
     def __init__(self) -> None:
@@ -34,19 +39,30 @@ class InMemoryCourseRepository(CourseRepository):
 
     def get_by_id(self, course_id: str) -> Optional[Course]:
         """
-        Return a Course by its ID, or None if not found.
+        Gibt einen Kurs anhand seiner ID zurueck.
+
+        Rueckgabe:
+        - Course, wenn vorhanden
+        - None, wenn die ID nicht existiert
         """
         return self._courses_by_id.get(course_id)
 
     def list_all(self) -> Iterable[Course]:
         """
-        Return an iterable of all courses.
+        Gibt alle aktuell bekannten Kurse zurueck.
+
+        Hinweis:
+        - Die Reihenfolge ist nicht garantiert.
         """
         return list(self._courses_by_id.values())
 
     def save(self, course: Course) -> None:
         """
-        Insert or update a course in the repository.
+        Speichert einen Kurs.
+
+        Verhalten:
+        - Wenn der Kurs schon existiert, wird er ueberschrieben (Update).
+        - Wenn er noch nicht existiert, wird er neu angelegt.
         """
         self._courses_by_id[course.course_id] = course
 

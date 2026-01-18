@@ -29,10 +29,12 @@ from MYOCES.application.enrollment_service import (
     CourseAlreadyExistsError,
     CourseNotFoundError,
     EnrollmentService,
+    StudentAlreadyExistsError,
     StudentNotFoundError,
 )
+
+from MYOCES.ui.demo_seed import seed_demo_data
 from MYOCES.domain.errors import OCESError
-from MYOCES.domain.student import Student
 from MYOCES.infrastructure.console_notification_dispatcher import ConsoleNotificationDispatcher
 from MYOCES.infrastructure.in_memory_course_repository import InMemoryCourseRepository
 from MYOCES.infrastructure.in_memory_student_repository import InMemoryStudentRepository
@@ -113,7 +115,7 @@ def _print_admin_menu() -> None:
 # -----------------------------------------------------------------------------
 
 
-def _ensure_student_exists(service: EnrollmentService, student_repo: InMemoryStudentRepository) -> str:
+def _ensure_student_exists(service: EnrollmentService) -> str:
     """Ask for a student ID and make sure it exists.
 
     This function enforces the requirement:
@@ -122,32 +124,19 @@ def _ensure_student_exists(service: EnrollmentService, student_repo: InMemoryStu
     _print_header("Student login")
     student_id = _prompt_non_empty("Enter your Student ID: ")
 
-    # If the student is not in the repository yet, we create a minimal record.
     try:
-        service.list_student_enrollments(student_id)
+        # Explicit application-layer lookup use-case.
+        service.get_student(student_id)
         return student_id
     except StudentNotFoundError:
         name = _prompt_non_empty("Student not found. Enter your name to create a new student: ")
-        student_repo.save(Student(student_id=student_id, name=name))
+        try:
+            service.register_student(student_id=student_id, name=name)
+        except StudentAlreadyExistsError:
+            # Very unlikely in a single-user CLI session, but we handle it defensively.
+            # In that case we simply proceed as the student now exists.
+            pass
         return student_id
-    
-def _seed_demo_data(course_repo: InMemoryCourseRepository, student_repo: InMemoryStudentRepository) -> None:
-    """Create a small demo dataset.
-
-    This supports quick testing and the 3-minute pitch/demo.
-    """
-    from MYOCES.domain.course import Course
-
-    course_repo.save(Course(course_id="C1", title="Software Engineering", start_date=date(2026, 2, 1), max_capacity=2))
-    course_repo.save(Course(course_id="C2", title="System Theory", start_date=date(2026, 3, 1), max_capacity=1))
-    course_repo.save(Course(course_id="C3", title="Mechatronics", start_date=date(2026, 4, 1), max_capacity=3))
-
-    student_repo.save(Student(student_id="S1", name="Alice"))
-    student_repo.save(Student(student_id="S2", name="Bob"))
-    student_repo.save(Student(student_id="S3", name="Charlie"))
-
-    print("Demo data added: 3 courses (C1-C3), 3 students (S1-S3).")
-
 
 def _run_student_session(
     service: EnrollmentService,
@@ -199,7 +188,7 @@ def _run_student_session(
                         print(f"- {s.course_id} | {s.title} | start={s.start_date.isoformat()}")
 
             elif choice == "5":
-                _seed_demo_data(course_repo, student_repo)
+                seed_demo_data(course_repo, student_repo)
 
 
             elif choice == "0":
@@ -283,7 +272,7 @@ def _run_admin_session(
                     print("Deletion cancelled.")
 
             #elif choice == "5":
-                #_seed_demo_data(course_repo, student_repo)
+                #seed_demo_data(course_repo, student_repo)
 
             elif choice == "0":
                 logger.info("Exiting OCES CLI (admin session).")
@@ -369,7 +358,7 @@ def run_cli(log_level: int = logging.INFO) -> None:
 
     # 2) Start the correct session
     if role == "1":
-        student_id = _ensure_student_exists(app.service, app.student_repo)
+        student_id = _ensure_student_exists(app.service)
         _run_student_session(app.service, student_id, app.course_repo, app.student_repo, logger)
     else:
         _run_admin_session(app.service, logger)

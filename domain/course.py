@@ -1,25 +1,13 @@
 """
-Module: course.py
+Modul: course.py
 
-Responsibility:
-Represents a course offering within the Online Course Enrollment System (OCES).
+Aufgabe:
+Stellt einen Kurs im Online Course Enrollment System (OCES) dar.
 
-This module is part of the Domain Layer and contains ONLY domain logic:
-- Capacity rules (no overbooking)
-- Enrollment membership (who is enrolled)
-- Seat availability calculations
-
-Forbidden in this module:
-- Any I/O (no print, no input)
-- Any persistence (no file/database access)
-- Any CLI/UI code
-- Any logging configuration (logging happens in higher layers)
-
-Why so strict?
-To keep the domain logic:
-- deterministic
-- easy to unit test
-- independent from infrastructure details
+Dieses Modul gehört zur Domain-Schicht und enthält nur fachliche Logik, z. B.:
+- Kapazitätsregeln (kein Überbuchen)
+- wer aktuell eingeschrieben ist (Student-IDs)
+- Berechnung freier Plätze
 """
 
 from __future__ import annotations
@@ -40,20 +28,20 @@ from MYOCES.domain.errors import (
 @dataclass(slots=True)
 class Course:
     """
-    Domain Entity: Course
+    Domain-Entity: Course
 
-    A Course has:
-    - a stable identity (course_id)
-    - a maximum capacity (max_capacity)
-    - a set of enrolled student IDs
+    Ein Kurs hat:
+    - eine feste Identität (course_id)
+    - eine maximale Kapazität (max_capacity)
+    - eine Menge eingeschriebener Student-IDs
 
-    Key guarantees (core requirements):
-    - The course must never be overbooked.
-    - Withdrawing must free a seat correctly.
+    Zentrale Garantien (Kernanforderungen):
+    - Der Kurs darf nie überbucht werden.
+    - Ausschreiben muss korrekt einen Platz freigeben.
 
-    Design note:
-    We store only `student_id` values in the course to keep the Domain Layer small
-    and avoid tight coupling to a Student object implementation.
+    Design-Hinweis:
+    Im Kurs speichern wir nur `student_id` Werte (Strings). Dadurch bleibt die Domain
+    lose gekoppelt und wir müssen hier keine vollständigen Student-Objekte kennen.
     """
 
     course_id: str
@@ -64,11 +52,11 @@ class Course:
 
     def __post_init__(self) -> None:
         """
-        Validate invariants right after initialization ("fail fast").
+        Prüft Invarianten direkt nach dem Erstellen ("fail fast").
 
-        Invariants:
-        - max_capacity must be a positive integer.
-        - The current enrollment must not exceed max_capacity (safety check).
+        Invarianten:
+        - max_capacity muss eine positive ganze Zahl sein.
+        - Die aktuelle Belegung darf max_capacity nicht überschreiten (Sicherheitscheck).
         """
         if not isinstance(self.max_capacity, int):
             raise InvalidCapacityError(
@@ -81,7 +69,7 @@ class Course:
             )
 
         if len(self._enrolled_student_ids) > self.max_capacity:
-            # This should not happen in normal usage, but we guard the invariant.
+            # Sollte im Normalfall nicht passieren, aber wir schützen die Invariante.
             raise InvalidCapacityError(
                 "Initial enrollment exceeds max_capacity. "
                 f"enrolled={len(self._enrolled_student_ids)} capacity={self.max_capacity}"
@@ -97,81 +85,72 @@ class Course:
             raise InvalidCourseDataError("Course title must not be empty.")
 
     # -----------------------------
-    # Read-only derived information
+    # Abgeleitete Informationen (nur lesen)
     # -----------------------------
 
     @property
     def enrolled_count(self) -> int:
         """
-        Returns the number of currently enrolled students.
+        Anzahl der aktuell eingeschriebenen Studierenden.
 
-        Kept as a property for readability and to avoid repeated len(...) calls
-        spread across the codebase.
+        Als Property ist es im Code leichter zu lesen und wir vermeiden, dass überall
+        direkt `len(...)` verwendet wird.
         """
         return len(self._enrolled_student_ids)
 
     @property
     def free_seats(self) -> int:
         """
-        Returns how many free seats are still available in this course.
+        Gibt zurück, wie viele freie Plätze im Kurs noch verfügbar sind.
 
-        This is a derived value:
+        Abgeleitete Größe:
             free_seats = max_capacity - enrolled_count
 
-        Guarantee:
-        This value is never negative if invariants are respected.
+        Garantie:
+        Dieser Wert wird nicht negativ, solange die Invarianten eingehalten werden.
         """
         return self.max_capacity - self.enrolled_count
 
     def is_full(self) -> bool:
-        """
-        Returns True if the course has no free seats left.
-        """
+        """True, wenn der Kurs keine freien Plätze mehr hat."""
         return self.enrolled_count >= self.max_capacity
 
     def enrolled_student_ids(self) -> FrozenSet[str]:
         """
-        Returns an immutable snapshot of enrolled student IDs.
+        Gibt einen unveränderlichen Snapshot der eingeschriebenen Student-IDs zurück.
 
-        Why not return the internal set directly?
-        - To protect invariants by preventing outside code from mutating it.
-        - To make the Course responsible for keeping itself consistent.
+        Warum nicht die interne Menge direkt zurückgeben?
+        - Damit andere Teile des Programms die Menge nicht aus Versehen verändern.
+        - Der Kurs bleibt selbst dafür verantwortlich, konsistent zu bleiben.
         """
         return frozenset(self._enrolled_student_ids)
 
     # -----------------------------
-    # Domain actions (write methods)
+    # Fachliche Aktionen (schreibende Methoden)
     # -----------------------------
 
     def add_student(self, student_id: str) -> None:
         """
-        Enroll a student into the course.
+        Schreibt einen Studierenden in diesen Kurs ein.
 
-        Parameters
-        ----------
+        Parameter
+        ---------
         student_id:
-            The ID of the student to enroll.
+            Die ID des Studierenden.
 
         Raises
         ------
         AlreadyEnrolledError:
-            If the student is already enrolled in this course.
+            Wenn der Studierende bereits eingeschrieben ist.
         CourseFullError:
-            If the course has no free seats left.
+            Wenn der Kurs voll ist.
 
-        Postcondition (if successful)
-        -----------------------------
-        - student_id is contained in `_enrolled_student_ids`
-        - enrolled_count increased by 1
-        - free_seats decreased by 1
+        Nachbedingung (bei Erfolg)
+        --------------------------
+        - student_id ist in `_enrolled_student_ids` enthalten
+        - enrolled_count steigt um 1
+        - free_seats sinkt um 1
 
-        Notes
-        -----
-        This method does not know anything about:
-        - Student objects
-        - Repositories
-        - UI messages or logging
-        Those responsibilities belong to higher layers (Service/UI).
         """
         if student_id in self._enrolled_student_ids:
             raise AlreadyEnrolledError(
@@ -188,23 +167,23 @@ class Course:
 
     def remove_student(self, student_id: str) -> None:
         """
-        Withdraw a student from the course.
+        Schreibt einen Studierenden aus diesem Kurs aus.
 
-        Parameters
-        ----------
+        Parameter
+        ---------
         student_id:
-            The ID of the student to withdraw.
+            Die ID des Studierenden.
 
         Raises
         ------
         NotEnrolledError:
-            If the student is not enrolled in this course.
+            Wenn der Studierende in diesem Kurs nicht eingeschrieben ist.
 
-        Postcondition (if successful)
-        -----------------------------
-        - student_id is NOT contained in `_enrolled_student_ids`
-        - enrolled_count decreased by 1
-        - free_seats increased by 1
+        Nachbedingung (bei Erfolg)
+        --------------------------
+        - student_id ist NICHT mehr in `_enrolled_student_ids` enthalten
+        - enrolled_count sinkt um 1
+        - free_seats steigt um 1
         """
         if student_id not in self._enrolled_student_ids:
             raise NotEnrolledError(
@@ -212,7 +191,6 @@ class Course:
             )
 
         self._enrolled_student_ids.remove(student_id)
-
     # -----------------------------
     # Admin-driven updates
     # -----------------------------

@@ -1,15 +1,13 @@
-"""
-Module: notification_dispatcher.py
+"""ports/notification_dispatcher.py
 
-Responsibility:
-Defines the abstract interface (port) for dispatching notifications.
+Aufgabe dieser Datei
+-------------------
+Diese Datei definiert die abstrakte Schnittstelle (Port) für Benachrichtigungen.
 
-Important:
-A dispatcher does NOT decide which students to notify.
-That decision belongs to the Application/Service Layer (Use-Case orchestration).
-
-This port allows us to start with a console output dispatcher and later switch to
-e-mail / push / file logging etc. without changing service logic (DIP).
+Warum ein Port?
+---------------
+So können wir zunächst eine einfache Ausgabe über die Konsole nutzen und später
+z. B. auf E-Mail oder eine Datei umstellen, ohne die Service-Logik zu ändern (DIP).
 """
 
 from __future__ import annotations
@@ -21,17 +19,18 @@ from MYOCES.domain.notification import Notification
 
 class NotificationDispatcher(ABC):
     """
-    Port (Interface): NotificationDispatcher
+    Port (Schnittstelle): NotificationDispatcher
     """
 
     @abstractmethod
     def dispatch(self, notification: Notification) -> None:
         """
-        Deliver a single notification.
+        Liefert genau eine Benachrichtigung aus.
 
-        Notes:
-        - Delivery mechanism is implementation-specific (console, email, etc.).
-        - Implementations should handle "no recipients" gracefully, but ideally
-          the service layer avoids dispatching empty notifications.
+        Hinweise:
+        - Der konkrete Weg ist implementationsabhängig (Konsole, E-Mail, ...).
+        - Implementierungen sollten mit "keine Empfänger" sinnvoll umgehen.
+          Im Idealfall sorgt aber schon der Service dafür, dass keine leeren
+          Benachrichtigungen verschickt werden.
         """
         raise NotImplementedError
